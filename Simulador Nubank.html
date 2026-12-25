@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nubank</title>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        nu: {
+                            purple: '#820AD1',
+                            purpleDark: '#6A06AC',
+                            purpleLight: '#9A2CE3',
+                            surface: '#1C1C1E',
+                            surfaceHover: '#2C2C2E',
+                            text: '#FFFFFF',
+                            muted: '#A1A1AA',
+                            green: '#00D084',
+                            greenBg: '#0A2E20',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        * { -webkit-tap-highlight-color: transparent; }
+        body { font-family: 'Inter', sans-serif; background-color: #000000; color: #FFFFFF; margin: 0; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* Modal Bottom Sheet */
+        #modal-root { opacity: 0; pointer-events: none; transition: opacity 0.25s ease; }
+        #modal-root.sheet-open { opacity: 1; pointer-events: auto; }
+        #modal-panel { transform: translateY(100%); transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
+        #modal-root.sheet-open #modal-panel { transform: translateY(0); }
+
+        .keypad-btn:active { background-color: #2C2C2E; transform: scale(0.95); }
+
+        /* Print styles for Receipt */
+        @media print {
+            body * { visibility: hidden; }
+            #receipt-print-area, #receipt-print-area * { visibility: visible; }
+            #receipt-print-area {
+                position: fixed;
+                left: 0;
+                top: 0;
+                width: 100%;
+                background: #FFFFFF;
+                color: #191919;
+                padding: 24px;
+            }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body class="bg-black text-white min-h-screen flex justify-center">
+    <!-- App Shell (100% mobile, clean centered on desktop without phone frame) -->
+    <div id="app" class="w-full max-w-[480px] min-h-screen bg-black flex flex-col relative pb-20">
+        <!-- Header Roxo Oficial -->
+        <header class="bg-nu-purple text-white px-5 pt-6 pb-5">
+            <div class="flex items-center justify-between mb-6">
+                <button onclick="openProfileModal()" class="w-11 h-11 rounded-full bg-white/20 flex items-center justify-center active:scale-95 transition" title="Perfil">
+                    <i data-lucide="user" class="w-5 h-5"></i>
+                </button>
+                <div class="flex items-center gap-1">
+                    <button onclick="togglePrivacy()" class="w-10 h-10 rounded-full hover:bg-white/10 flex items-center justify-center transition" title="Ocultar/mostrar valores">
+                        <i id="eye-icon" data-lucide="eye" class="w-5 h-5"></i>
+                    </button>
+                    <button onclick="showToast('Você não possui novas notificações.')" class="w-10 h-10 rounded-full hover:bg-white/10 flex items-center justify-center transition" title="Ajuda">
+                        <i data-lucide="help-circle" class="w-5 h-5"></i>
+                    </button>
+                    <button onclick="showToast('Convide amigos para o Nubank!')" class="w-10 h-10 rounded-full hover:bg-white/10 flex items-center justify-center transition" title="Convidar">
+                        <i data-lucide="mail-plus" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+            <p class="text-[17px] font-semibold">Olá, <span id="user-name">Alex</span></p>
+        </header>
+
+        <!-- Main Content -->
+        <main class="flex-1 divide-y divide-zinc-800/80">
+            <!-- Conta -->
+            <section class="px-5 py-5">
+                <div onclick="openStatementModal()" class="flex items-center justify-between cursor-pointer mb-2">
+                    <h2 class="text-[17px] font-semibold">Conta</h2>
+                    <i data-lucide="chevron-right" class="w-5 h-5 text-nu-muted"></i>
+                </div>
+                <!-- Saldo clicável de forma discreta para edição -->
+                <div id="balance-display" onclick="openEditBalanceModal()" class="text-[24px] font-bold tracking-tight cursor-pointer select-none inline-block">
+                    R$ 4.850,00
+                </div>
+
+                <!-- Carrossel de Ações -->
+                <div class="flex gap-3 overflow-x-auto no-scrollbar mt-6 -mx-5 px-5 pb-1">
+                    <button onclick="openPixHub()" class="flex flex-col items-center gap-2 shrink-0 w-[72px]">
+                        <div class="w-[66px] h-[66px] rounded-full bg-nu-surface hover:bg-nu-surfaceHover flex items-center justify-center transition active:scale-95">
+                            <i data-lucide="qr-code" class="w-6 h-6 text-nu-text"></i>
+                        </div>
+                        <span class="text-xs font-semibold text-center leading-tight">Área Pix</span>
+                    </button>
+                    <button onclick="openPayBillModal()" class="flex flex-col items-center gap-2 shrink-0 w-[72px]">
+                        <div class="w-[66px] h-[66px] rounded-full bg-nu-surface hover:bg-nu-surfaceHover flex items-center justify-center transition active:scale-95">
+                            <i data-lucide="barcode" class="w-6 h-6 text-nu-text"></i>
+                        </div>
+                        <span class="text-xs font-semibold text-center leading-tight">Pagar</span>
+                    </button>
+                    <button onclick="startPixFlow()" class="flex flex-col items-center gap-2 shrink-0 w-[72px]">
+                        <div class="w-[66px] h-[66px] rounded-full bg-nu-surface hover:bg-nu-surfaceHover flex items-center justify-center transition active:scale-95">
+                            <i data-lucide="arrow-up-right" class="w-6 h-6 text-nu-text"></i>
+                        </div>
+                        <span class="text-xs font-semibold text-center leading-tight">Transferir</span>
+                    </button>
+                    <button onclick="openDepositModal()" class="flex flex-col items-center gap-2 shrink-0 w-[72px]">
+                        <div class="w-[66px] h-[66px] rounded-full bg-nu-surface hover:bg-nu-surfaceHover flex items-center justify-center transition active:scale-95">
+                            <i data-lucide="arrow-down-left" class="w-6 h-6 text-nu-text"></i>
+                        </div>
+                        <span class="text-xs font-semibold text-center leading-tight">Depositar</span>
+                    </button>
+                    <button onclick="openLoanModal()" class="flex flex-col items-center gap-2 shrink-0 w-[72px]">
+                        <div class="w-[66px] h-[66px] rounded-full bg-nu-surface hover:bg-nu-surfaceHover flex items-center justify-center transition active:scale-95">
+                            <i data-lucide="hand-coins" class="w-6 h-6 text-nu-text"></i>
+                        </div>
+                        <span class="text-xs font-semibold text-center leading-tight">Pegar emprestado</span>
+                    </button>
+                    <button onclick="openRechargeModal()" class="flex flex-col items-center gap-2 shrink-0 w-[72px]">
+                        <div class="w-[66px] h-[66px] rounded-full bg-nu-surface hover:bg-nu-surfaceHover flex items-center justify-center transition active:scale-95">
+                            <i data-lucide="smartphone" class="w-6 h-6 text-nu-text"></i>
+                        </div>
+                        <span class="text-xs font-semibold text-center leading-tight">Recarga de celular</span>
+                    </button>
+                    <button onclick="openBoxesModal()" class="flex flex-col items-center gap-2 shrink-0 w-[72px]">
+                        <div class="w-[66px] h-[66px] rounded-full bg-nu-surface hover:bg-nu-surfaceHover flex items-center justify-center transition active:scale-95">
+                            <i data-lucide="piggy-bank" class="w-6 h-6 text-nu-text"></i>
+                        </div>
+                        <span class="text-xs font-semibold text-center leading-tight">Caixinhas</span>
+                    </button>
+                </div>
+
+                <!-- Meus cartões -->
+                <button onclick="openCardModal()" class="w-full mt-6 bg-nu-surface hover:bg-nu-surfaceHover rounded-2xl p-4 flex items-center gap-3.5 transition active:scale-[0.99]">
+                    <i data-lucide="credit-card" class="w-5 h-5 text-nu-text"></i>
+                    <span class="text-sm font-semibold">Meus cartões</span>
+                </button>
+            </section>
+
+            <!-- Cartão de crédito -->
+            <section onclick="openCreditCardModal()" class="px-5 py-5 cursor-pointer hover:bg-zinc-900/60 transition">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-[17px] font-semibold">Cartão de crédito</h2>
+                    <i data-lucide="chevron-right" class="w-5 h-5 text-nu-muted"></i>
+                </div>
+                <p class="text-sm font-medium text-nu-muted">Fatura atual</p>
+                <p id="invoice-display" class="text-[21px] font-bold mt-1">R$ 642,90</p>
+                <p class="text-xs text-nu-muted mt-1">Limite disponível de <span id="limit-display" class="font-semibold text-nu-text">R$ 3.357,10</span></p>
+            </section>
+
+            <!-- Caixinhas / Planejamento -->
+            <section onclick="openBoxesModal()" class="px-5 py-5 cursor-pointer hover:bg-zinc-900/60 transition">
+                <div class="flex items-center justify-between mb-2">
+                    <h2 class="text-[17px] font-semibold">Caixinhas</h2>
+                    <i data-lucide="chevron-right" class="w-5 h-5 text-nu-muted"></i>
+                </div>
+                <p class="text-sm text-nu-muted">Total guardado: <span id="boxes-total-display" class="font-bold text-nu-text">R$ 1.200,00</span></p>
+                <p class="text-xs text-nu-green font-semibold mt-1">Rendendo 100% do CDI</p>
+            </section>
+
+            <!-- Empréstimo -->
+            <section onclick="openLoanModal()" class="px-5 py-5 cursor-pointer hover:bg-zinc-900/60 transition">
+                <div class="flex items-center justify-between mb-2">
+                    <h2 class="text-[17px] font-semibold">Empréstimo</h2>
+                    <i data-lucide="chevron-right" class="w-5 h-5 text-nu-muted"></i>
+                </div>
+                <p class="text-sm text-nu-muted">Valor disponível de até <span id="loan-limit-display" class="font-semibold text-nu-text">R$ 12.500,00</span></p>
+            </section>
+
+            <!-- Histórico Recente -->
+            <section class="px-5 py-5">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-[17px] font-semibold">Histórico recente</h2>
+                    <button onclick="openStatementModal()" class="text-xs font-semibold text-nu-purpleLight">Ver extrato</button>
+                </div>
+                <div id="recent-tx-list" class="space-y-3"></div>
+            </section>
+        </main>
+
+        <!-- Bottom Navigation -->
+        <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] bg-black/95 backdrop-blur border-t border-zinc-800 h-16 flex items-center justify-around px-4 z-30">
+            <button onclick="closeAllModals()" class="flex flex-col items-center gap-0.5 text-nu-purpleLight">
+                <i data-lucide="arrow-up-down" class="w-5 h-5"></i>
+                <span class="text-[11px] font-semibold">Início</span>
+            </button>
+            <button onclick="openBoxesModal()" class="flex flex-col items-center gap-0.5 text-nu-muted hover:text-nu-purpleLight transition">
+                <i data-lucide="dollar-sign" class="w-5 h-5"></i>
+                <span class="text-[11px] font-medium">Planejar</span>
+            </button>
+            <button onclick="openPixHub()" class="flex flex-col items-center gap-0.5 text-nu-muted hover:text-nu-purpleLight transition">
+                <i data-lucide="qr-code" class="w-5 h-5"></i>
+                <span class="text-[11px] font-medium">Pix</span>
+            </button>
+            <button onclick="openStatementModal()" class="flex flex-col items-center gap-0.5 text-nu-muted hover:text-nu-purpleLight transition">
+                <i data-lucide="receipt" class="w-5 h-5"></i>
+                <span class="text-[11px] font-medium">Extrato</span>
+            </button>
+        </nav>
+    </div>
+
+    <!-- Modal / Bottom Sheet Root -->
+    <div id="modal-root" class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-[2px]">
+        <div id="modal-panel" class="w-full max-w-[480px] bg-[#121214] text-white border border-zinc-800/80 rounded-t-[28px] sm:rounded-[28px] max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
+            <div class="flex items-center justify-between px-5 py-4 border-b border-zinc-800 shrink-0 no-print">
+                <button id="modal-back-btn" class="w-9 h-9 rounded-full hover:bg-nu-surface flex items-center justify-center invisible">
+                    <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                </button>
+                <h3 id="modal-title" class="text-[15px] font-bold text-nu-text">Título</h3>
+                <button onclick="closeAllModals()" class="w-9 h-9 rounded-full hover:bg-nu-surface flex items-center justify-center">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div id="modal-body" class="p-5 overflow-y-auto flex-1"></div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed top-6 left-1/2 -translate-x-1/2 bg-zinc-800 text-white border border-zinc-700 text-xs font-semibold px-4 py-3 rounded-full shadow-lg z-[60] opacity-0 pointer-events-none transition-opacity duration-200 max-w-[90vw] text-center"></div>
+
+    <script>
+        const STORAGE_KEY = 'nu_simulator_v1';
+
+        const defaultState = {
+            user: 'Alex',
+            cpf: '123.456.789-00',
+            agency: '0001',
+            account: '4829103-7',
+            balance: 4850.00,
+            invoice: 642.90,
+            creditLimit: 4000.00,
+            loanLimit: 12500.00,
+            privacy: false,
+            boxes: [
+                { id: 1, name: 'Reserva de Emergência', balance: 1200.00 }
+            ],
+            transactions: [
+                {
+                    id: 1,
+                    type: 'in',
+                    title: 'Transferência recebida',
+                    desc: 'Marina Silva',
+                    amount: 1250.00,
+                    date: 'Hoje',
+                    receipt: {
+                        txId: 'E18236120202612250255s1a2b3c4d5e',
+                        fullDate: '25 DEZ 2026 - 02:55:10',
+                        transferType: 'Pix',
+                        toName: 'Alex',
+                        toCpf: '•••.456.789-••',
+                        toKey: 'alex@email.com',
+                        toBank: 'Nu Pagamentos S.A. - Instituição de Pagamento',
+                        toAgency: '0001',
+                        toAccount: '4829103-7',
+                        fromName: 'Marina Silva',
+                        fromCpf: '•••.882.104-••',
+                        fromBank: 'Itaú Unibanco S.A.',
+                        fromAgency: '0312',
+                        fromAccount: '19402-1',
+                        note: 'Pagamento'
+                    }
+                },
+                {
+                    id: 2,
+                    type: 'out',
+                    title: 'Compra no débito',
+                    desc: 'Supermercado Central',
+                    amount: 184.50,
+                    date: 'Ontem'
+                }
+            ]
+        };
+
+        let state = loadState();
+        let pixDraft = {};
+        let toastTimer = null;
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return JSON.parse(JSON.stringify(defaultState));
+                return { ...JSON.parse(JSON.stringify(defaultState)), ...JSON.parse(raw) };
+            } catch {
+                return JSON.parse(JSON.stringify(defaultState));
+            }
+        }
+
+        function saveState() {
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+        }
+
+        function formatBRLAlways(v) {
+            return Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        }
+
+        function formatBRL(v) {
+            return state.privacy ? '••••••' : formatBRLAlways(v);
+        }
+
+        function maskCPF(cpf) {
+            if (!cpf) return '•••.000.000-••';
+            const digits = cpf.replace(/\D/g, '');
+            if (digits.length >= 9) {
+                return `•••.${digits.slice(3, 6)}.${digits.slice(6, 9)}-••`;
+            }
+            return '•••.' + cpf.slice(0, 3) + '.•••-••';
+        }
+
+        function generateTxId() {
+            const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+            let rand = '';
+            for (let i = 0; i < 12; i++) rand += chars[Math.floor(Math.random() * chars.length)];
+            const d = new Date();
+            const pad = n => String(n).padStart(2, '0');
+            return `E18236120${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}${pad(d.getHours())}${pad(d.getMinutes())}s${rand}`;
+        }
+
+        function getReceiptFullDate() {
+            const months = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
+            const d = new Date();
+            const pad = n => String(n).padStart(2, '0');
+            return `${pad(d.getDate())} ${months[d.getMonth()]} ${d.getFullYear()} - ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+        }
+
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.classList.remove('opacity-0', 'pointer-events-none');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.add('opacity-0', 'pointer-events-none'), 2600);
+        }
+
+        function setModalHeader(title, onBack = null) {
+            document.getElementById('modal-title').textContent = title;
+            const backBtn = document.getElementById('modal-back-btn');
+            if (onBack) {
+                backBtn.classList.remove('invisible');
+                backBtn.onclick = onBack;
+            } else {
+                backBtn.classList.add('invisible');
+                backBtn.onclick = null;
+            }
+        }
+
+        function openModal(title, html, onBack = null) {
+            setModalHeader(title, onBack);
+            document.getElementById('modal-body').innerHTML = html;
+            document.getElementById('modal-root').classList.add('sheet-open');
+            lucide.createIcons();
+        }
+
+        function closeAllModals() {
+            document.getElementById('modal-root').classList.remove('sheet-open');
+        }
+
+        function togglePrivacy() {
+            state.privacy = !state.privacy;
+            saveState();
+            updateUI();
+        }
+
+        function addTransaction(type, title, desc, amount, receipt = null) {
+            const tx = {
+                id: Date.now() + Math.floor(Math.random() * 1000),
+                type,
+                title,
+                desc,
+                amount: Number(amount),
+                date: 'Agora',
+                receipt
+            };
+            state.transactions.unshift(tx);
+            return tx;
+        }
+
+        function updateUI() {
+            document.getElementById('user-name').textContent = state.user;
+            document.getElementById('balance-display').textContent = formatBRL(state.balance);
+            document.getElementById('invoice-display').textContent = formatBRL(state.invoice);
+            document.getElementById('limit-display').textContent = formatBRL(Math.max(0, state.creditLimit - state.invoice));
+            document.getElementById('loan-limit-display').textContent = formatBRL(state.loanLimit);
+            const boxesTotal = state.boxes.reduce((s, b) => s + b.balance, 0);
+            document.getElementById('boxes-total-display').textContent = formatBRL(boxesTotal);
+
+            const eye = document.getElementById('eye-icon');
+            if (eye) eye.setAttribute('data-lucide', state.privacy ? 'eye-off' : 'eye');
+
+            const list = document.getElementById('recent-tx-list');
+            const items = state.transactions.slice(0, 4);
+            list.innerHTML = items.length ? items.map(tx => `
+                <button onclick="openReceiptById(${tx.id})" class="w-full flex items-center justify-between py-2.5 border-b border-gray-100 last:border-0 text-left hover:bg-gray-50 rounded-xl px-1 transition">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-10 h-10 rounded-full ${tx.type === 'in' ? 'bg-nu-greenBg text-nu-green' : 'bg-nu-surface text-nu-text'} flex items-center justify-center shrink-0">
+                            <i data-lucide="${tx.type === 'in' ? 'arrow-down-left' : 'arrow-up-right'}" class="w-4 h-4"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <p class="text-sm font-semibold text-nu-text truncate">${tx.title}</p>
+                            <p class="text-xs text-nu-muted truncate">${tx.desc} • ${tx.date}</p>
+                        </div>
+                    </div>
+                    <span class="text-sm font-bold shrink-0 ml-2 ${tx.type === 'in' ? 'text-nu-green' : 'text-nu-text'}">
+                        ${tx.type === 'in' ? '+' : '-'}${formatBRL(tx.amount)}
+                    </span>
+                </button>
+            `).join('') : '<p class="text-sm text-nu-muted">Nenhuma movimentação ainda.</p>';
+
+            lucide.createIcons();
+        }
+
+        // Perfil
+        function openProfileModal() {
+            openModal('Perfil', `
+                <div class="space-y-4">
+                    <div>
+                        <label class="text-xs font-semibold text-nu-muted">Seu nome</label>
+                        <input id="prof-name" type="text" value="${state.user}" class="w-full mt-1.5 border border-gray-200 rounded-xl px-4 py-3 text-sm font-semibold focus:outline-none focus:border-nu-purple">
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-nu-muted">Seu CPF (usado no comprovante)</label>
+                        <input id="prof-cpf" type="text" value="${state.cpf}" class="w-full mt-1.5 border border-gray-200 rounded-xl px-4 py-3 text-sm font-semibold focus:outline-none focus:border-nu-purple">
+                    </div>
+                    <div class="bg-nu-surface rounded-2xl p-4 text-xs space-y-1">
+                        <p><span class="text-nu-muted">Agência:</span> <strong>${state.agency}</strong></p>
+                        <p><span class="text-nu-muted">Conta:</span> <strong>${state.account}</strong></p>
+                        <p><span class="text-nu-muted">Instituição:</span> <strong>Nu Pagamentos S.A.</strong></p>
+                    </div>
+                    <button onclick="saveProfile()" class="w-full bg-nu-purple text-white font-semibold py-3.5 rounded-full text-sm">Salvar alterações</button>
+                </div>
+            `);
+        }
+
+        function saveProfile() {
+            const name = document.getElementById('prof-name').value.trim();
+            const cpf = document.getElementById('prof-cpf').value.trim();
+            if (name) state.user = name;
+            if (cpf) state.cpf = cpf;
+            saveState();
+            updateUI();
+            closeAllModals();
+            showToast('Perfil atualizado!');
+        }
+
+        // Edição discreta de saldo
+        function openEditBalanceModal() {
+            openModal('Saldo da conta', `
+                <div class="space-y-4">
+                    <p class="text-xs text-nu-muted">Defina o novo valor disponível em conta:</p>
+                    <input id="edit-balance-input" type="number" step="0.01" value="${state.balance.toFixed(2)}" class="w-full border border-gray-200 rounded-2xl px-4 py-4 text-2xl font-bold text-nu-text focus:outline-none focus:border-nu-purple">
+                    <button onclick="saveEditedBalance()" class="w-full bg-nu-purple text-white font-semibold py-3.5 rounded-full text-sm">Confirmar</button>
+                </div>
+            `);
+            setTimeout(() => document.getElementById('edit-balance-input')?.focus(), 100);
+        }
+
+        function saveEditedBalance() {
+            const val = parseFloat(document.getElementById('edit-balance-input').value);
+            if (isNaN(val) || val < 0) return showToast('Informe um valor válido.');
+            state.balance = val;
+            saveState();
+            updateUI();
+            closeAllModals();
+            showToast('Saldo atualizado!');
+        }
+
+        // Área Pix Hub
+        function openPixHub() {
+            openModal('Área Pix', `
+                <div class="space-y-5">
+                    <p class="text-sm text-nu-muted">Envie e receba pagamentos a qualquer hora e dia da semana, sem pagar nada por isso.</p>
+                    <div class="grid grid-cols-3 gap-3">
+                        <button onclick="startPixFlow()" class="flex flex-col items-center gap-2 p-3 rounded-2xl bg-nu-surface hover:bg-nu-surfaceHover transition">
+                            <i data-lucide="arrow-up-right" class="w-6 h-6 text-nu-purple"></i>
+                            <span class="text-xs font-semibold">Transferir</span>
+                        </button>
+                        <button onclick="openDepositModal()" class="flex flex-col items-center gap-2 p-3 rounded-2xl bg-nu-surface hover:bg-nu-surfaceHover transition">
+                            <i data-lucide="arrow-down-left" class="w-6 h-6 text-nu-purple"></i>
+                            <span class="text-xs font-semibold">Depositar</span>
+                        </button>
+                        <button onclick="showToast('Copia e Cola pronto para simulação!')" class="flex flex-col items-center gap-2 p-3 rounded-2xl bg-nu-surface hover:bg-nu-surfaceHover transition">
+                            <i data-lucide="copy" class="w-6 h-6 text-nu-purple"></i>
+                            <span class="text-xs font-semibold text-center leading-tight">Copia e Cola</span>
+                        </button>
+                    </div>
+                </div>
+            `);
+        }
+
+        // Fluxo Pix em 7 passos
+        function startPixFlow() {
+            pixDraft = {
+                amount: 100.00,
+                keyType: 'CPF/CNPJ',
+                key: '',
+                name: '',
+                cpf: '',
+                bank: 'Nu Pagamentos S.A. - Instituição de Pagamento',
+                note: '',
+                pin: ''
+            };
+            renderPixStep(1);
+            document.getElementById('modal-root').classList.add('sheet-open');
+        }
+
+        function formatCurrencyInput(el) {
+            let v = el.value.replace(/\D/g, '');
+            if (!v) v = '0';
+            const num = parseInt(v, 10) / 100;
+            el.value = num.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            pixDraft.amount = num;
+        }
+
+        function detectKeyType(val) {
+            const v = val.trim();
+            if (v.includes('@')) return 'E-mail';
+            const digits = v.replace(/\D/g, '');
+            if (digits.length === 11 && !v.startsWith('+')) return 'CPF';
+            if (digits.length === 14) return 'CNPJ';
+            if (v.startsWith('+') || digits.length >= 10) return 'Celular';
+            return 'Chave aleatória';
+        }
+
+        function renderPixStep(step) {
+            const body = document.getElementById('modal-body');
+
+            if (step === 1) {
+                setModalHeader('Passo 1 de 7', () => closeAllModals());
+                const formatted = pixDraft.amount.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                body.innerHTML = `
+                    <div class="space-y-5">
+                        <div>
+                            <h2 class="text-[20px] font-bold">Qual é o valor da transferência?</h2>
+                            <p class="text-xs text-nu-muted mt-1">Saldo disponível em conta: <strong class="text-nu-text">${formatBRLAlways(state.balance)}</strong></p>
+                        </div>
+                        <div class="flex items-baseline gap-2 border-b-2 border-nu-purple pb-2">
+                            <span class="text-xl font-bold text-nu-muted">R$</span>
+                            <input id="pix-amount" type="text" inputmode="numeric" value="${formatted}" oninput="formatCurrencyInput(this)" class="w-full text-3xl font-bold text-nu-text focus:outline-none">
+                        </div>
+                        <button onclick="nextPixFromStep1()" class="w-full bg-nu-purple text-white font-semibold py-4 rounded-full text-sm">Continuar</button>
+                    </div>
+                `;
+            } else if (step === 2) {
+                setModalHeader('Passo 2 de 7', () => renderPixStep(1));
+                body.innerHTML = `
+                    <div class="space-y-5">
+                        <h2 class="text-[20px] font-bold">Para quem você quer transferir?</h2>
+                        <div>
+                            <label class="text-xs font-semibold text-nu-muted">Nome, CPF/CNPJ ou chave Pix</label>
+                            <input id="pix-key" type="text" value="${pixDraft.key}" placeholder="CPF, e-mail, celular ou chave aleatória" class="w-full mt-1.5 border border-gray-200 rounded-xl px-4 py-3.5 text-sm font-semibold focus:outline-none focus:border-nu-purple">
+                        </div>
+                        <button onclick="nextPixFromStep2()" class="w-full bg-nu-purple text-white font-semibold py-4 rounded-full text-sm">Continuar</button>
+                    </div>
+                `;
+            } else if (step === 3) {
+                setModalHeader('Passo 3 de 7', () => renderPixStep(2));
+                body.innerHTML = `
+                    <div class="space-y-4">
+                        <h2 class="text-[20px] font-bold">Dados do destinatário</h2>
+                        <div>
+                            <label class="text-xs font-semibold text-nu-muted">Nome completo</label>
+                            <input id="pix-name" type="text" value="${pixDraft.name}" placeholder="Ex: João da Silva" class="w-full mt-1.5 border border-gray-200 rounded-xl px-4 py-3 text-sm font-semibold focus:outline-none focus:border-nu-purple">
+                        </div>
+                        <div>
+                            <label class="text-xs font-semibold text-nu-muted">CPF/CNPJ do destinatário (opcional)</label>
+                            <input id="pix-cpf" type="text" value="${pixDraft.cpf}" placeholder="000.000.000-00" class="w-full mt-1.5 border border-gray-200 rounded-xl px-4 py-3 text-sm font-semibold focus:outline-none focus:border-nu-purple">
+                        </div>
+                        <button onclick="nextPixFromStep3()" class="w-full bg-nu-purple text-white font-semibold py-4 rounded-full text-sm">Continuar</button>
+                    </div>
+                `;
+            } else if (step === 4) {
+                setModalHeader('Passo 4 de 7', () => renderPixStep(3));
+                const banks = [
+                    'Nu Pagamentos S.A. - Instituição de Pagamento',
+                    'Banco do Brasil S.A.',
+                    'Itaú Unibanco S.A.',
+                    'Banco Bradesco S.A.',
+                    'Caixa Econômica Federal',
+                    'Banco Santander (Brasil) S.A.',
+                    'Banco Inter S.A.',
+                    'PicPay Serviços S.A.',
+                    'Mercado Pago Instituição de Pagamento Ltda.'
+                ];
+                body.innerHTML = `
+                    <div class="space-y-4">
+                        <h2 class="text-[20px] font-bold">Instituição / Banco</h2>
+                        <select id="pix-bank" class="w-full border border-gray-200 rounded-xl px-4 py-3.5 text-sm font-semibold focus:outline-none focus:border-nu-purple bg-white">
+                            ${banks.map(b => `<option value="${b}" ${pixDraft.bank === b ? 'selected' : ''}>${b}</option>`).join('')}
+                        </select>
+                        <button onclick="nextPixFromStep4()" class="w-full bg-nu-purple text-white font-semibold py-4 rounded-full text-sm">Continuar</button>
+                    </div>
+                `;
+            } else if (step === 5) {
+                setModalHeader('Passo 5 de 7', () => renderPixStep(4));
+                body.innerHTML = `
+                    <div class="space-y-4">
+                        <h2 class="text-[20px] font-bold">Escreva uma mensagem (opcional)</h2>
+                        <input id="pix-note" type="text" value="${pixDraft.note}" placeholder="Ex: Almoço, aluguel, presente..." class="w-full border border-gray-200 rounded-xl px-4 py-3.5 text-sm font-semibold focus:outline-none focus:border-nu-purple">
+                        <button onclick="nextPixFromStep5()" class="w-full bg-nu-purple text-white font-semibold py-4 rounded-full text-sm">Revisar transferência</button>
+                    </div>
+                `;
+            } else if (step === 6) {
+                setModalHeader('Passo 6 de 7', () => renderPixStep(5));
+                body.innerHTML = `
+                    <div class="space-y-4">
+                        <h2 class="text-[20px] font-bold">Revise os dados</h2>
+                        <div class="bg-nu-surface rounded-2xl p-4 space-y-2.5 text-sm">
+                            <div class="flex justify-between"><span class="text-nu-muted">Valor</span><strong class="text-nu-text text-lg">${formatBRLAlways(pixDraft.amount)}</strong></div>
+                            <div class="flex justify-between gap-3"><span class="text-nu-muted">Para</span><strong class="text-nu-text text-right">${pixDraft.name}</strong></div>
+                            <div class="flex justify-between gap-3"><span class="text-nu-muted">Chave (${pixDraft.keyType})</span><span class="font-semibold text-nu-text text-right truncate">${pixDraft.key}</span></div>
+                            <div class="flex justify-between gap-3"><span class="text-nu-muted">Instituição</span><span class="font-semibold text-nu-text text-right">${pixDraft.bank}</span></div>
+                            ${pixDraft.note ? `<div class="flex justify-between gap-3"><span class="text-nu-muted">Mensagem</span><span class="font-semibold text-nu-text text-right">${pixDraft.note}</span></div>` : ''}
+                        </div>
+                        <button onclick="renderPixStep(7)" class="w-full bg-nu-purple text-white font-semibold py-4 rounded-full text-sm">Transferir</button>
+                    </div>
+                `;
+            } else if (step === 7) {
+                setModalHeader('Passo 7 de 7', () => renderPixStep(6));
+                const dots = [0, 1, 2, 3].map(i => `
+                    <div class="w-4 h-4 rounded-full border-2 border-nu-purple transition ${i < pixDraft.pin.length ? 'bg-nu-purple scale-110' : 'bg-transparent'}"></div>
+                `).join('');
+                const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
+                body.innerHTML = `
+                    <div class="space-y-6 py-2">
+                        <div class="text-center">
+                            <h2 class="text-[20px] font-bold text-nu-text">Digite sua senha de 4 dígitos</h2>
+                            <p class="text-xs text-nu-muted mt-1">Qualquer sequência de 4 números confirma a simulação.</p>
+                        </div>
+                        <div class="flex justify-center gap-5 py-2">${dots}</div>
+                        <div class="grid grid-cols-3 gap-3 max-w-[260px] mx-auto">
+                            ${keys.map(k => `
+                                <button onclick="pressPinKey('${k}')" class="keypad-btn h-14 rounded-2xl bg-nu-surface text-xl font-bold text-nu-text transition flex items-center justify-center">${k}</button>
+                            `).join('')}
+                            <div></div>
+                            <button onclick="pressPinKey('0')" class="keypad-btn h-14 rounded-2xl bg-nu-surface text-xl font-bold text-nu-text transition flex items-center justify-center">0</button>
+                            <button onclick="pressPinBackspace()" class="keypad-btn h-14 rounded-2xl bg-nu-surface text-nu-text transition flex items-center justify-center">
+                                <i data-lucide="delete" class="w-5 h-5"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }
+
+            lucide.createIcons();
+        }
+
+        function nextPixFromStep1() {
+            if (!pixDraft.amount || pixDraft.amount <= 0) return showToast('Informe um valor maior que zero.');
+            if (pixDraft.amount > state.balance) return showToast('Saldo insuficiente para esta transferência.');
+            renderPixStep(2);
+        }
+
+        function nextPixFromStep2() {
+            const val = document.getElementById('pix-key').value.trim();
+            if (!val) return showToast('Informe uma chave Pix.');
+            pixDraft.key = val;
+            pixDraft.keyType = detectKeyType(val);
+            renderPixStep(3);
+        }
+
+        function nextPixFromStep3() {
+            const name = document.getElementById('pix-name').value.trim();
+            if (!name) return showToast('Informe o nome do destinatário.');
+            pixDraft.name = name;
+            pixDraft.cpf = document.getElementById('pix-cpf').value.trim();
+            renderPixStep(4);
+        }
+
+        function nextPixFromStep4() {
+            pixDraft.bank = document.getElementById('pix-bank').value;
+            renderPixStep(5);
+        }
+
+        function nextPixFromStep5() {
+            pixDraft.note = document.getElementById('pix-note').value.trim();
+            renderPixStep(6);
+        }
+
+        function pressPinKey(digit) {
+            if (pixDraft.pin.length >= 4) return;
+            pixDraft.pin += digit;
+            renderPixStep(7);
+            if (pixDraft.pin.length === 4) {
+                const body = document.getElementById('modal-body');
+                setModalHeader('Processando');
+                body.innerHTML = `
+                    <div class="py-12 text-center space-y-4">
+                        <div class="w-12 h-12 border-4 border-nu-purple border-t-transparent rounded-full animate-spin mx-auto"></div>
+                        <p class="text-sm font-semibold text-nu-text">Transferindo...</p>
+                    </div>
+                `;
+                setTimeout(finalizePixTransfer, 900);
+            }
+        }
+
+        function pressPinBackspace() {
+            if (pixDraft.pin.length === 0) return;
+            pixDraft.pin = pixDraft.pin.slice(0, -1);
+            renderPixStep(7);
+        }
+
+        function finalizePixTransfer() {
+            const receipt = {
+                txId: generateTxId(),
+                fullDate: getReceiptFullDate(),
+                transferType: 'Pix',
+                toName: pixDraft.name,
+                toCpf: maskCPF(pixDraft.cpf),
+                toKey: pixDraft.key,
+                toBank: pixDraft.bank,
+                toAgency: '0001',
+                toAccount: String(Math.floor(1000000 + Math.random() * 8999999)) + '-' + Math.floor(Math.random() * 9),
+                fromName: state.user,
+                fromCpf: maskCPF(state.cpf),
+                fromBank: 'Nu Pagamentos S.A. - Instituição de Pagamento',
+                fromAgency: state.agency,
+                fromAccount: state.account,
+                note: pixDraft.note || ''
+            };
+
+            state.balance -= pixDraft.amount;
+            const tx = addTransaction('out', 'Transferência enviada', pixDraft.name, pixDraft.amount, receipt);
+            saveState();
+            updateUI();
+
+            const body = document.getElementById('modal-body');
+            setModalHeader('Transferência realizada');
+            body.innerHTML = `
+                <div class="py-8 text-center space-y-5">
+                    <div class="w-16 h-16 rounded-full bg-nu-greenBg text-nu-green flex items-center justify-center mx-auto animate-bounce">
+                        <i data-lucide="check" class="w-9 h-9 stroke-[3]"></i>
+                    </div>
+                    <div class="space-y-1">
+                        <h3 class="text-[22px] font-bold text-nu-text">Transferência realizada!</h3>
+                        <p class="text-sm text-nu-muted">Você enviou <strong class="text-nu-text">${formatBRLAlways(tx.amount)}</strong></p>
+                        <p class="text-sm font-semibold text-nu-purple">para ${tx.desc}</p>
+                    </div>
+                    <div class="bg-nu-surface rounded-2xl p-4 text-left text-xs space-y-1.5">
+                        <div class="flex justify-between"><span class="text-nu-muted">Data</span><span class="font-semibold text-nu-text">${receipt.fullDate}</span></div>
+                        <div class="flex justify-between"><span class="text-nu-muted">Tipo</span><span class="font-semibold text-nu-text">Pix</span></div>
+                        <div class="flex justify-between gap-3"><span class="text-nu-muted">Instituição</span><span class="font-semibold text-nu-text text-right truncate">${receipt.toBank}</span></div>
+                    </div>
+                    <div class="space-y-2.5 pt-2">
+                        <button onclick="openReceiptById(${tx.id})" class="w-full bg-nu-purple hover:bg-nu-purpleDark text-white font-semibold py-4 rounded-full active:scale-[0.98] transition text-sm">Ver comprovante</button>
+                        <button onclick="closeAllModals()" class="w-full bg-nu-surface hover:bg-nu-surfaceHover text-nu-text font-semibold py-3.5 rounded-full text-sm">Voltar ao início</button>
+                    </div>
+                </div>
+            `;
+            lucide.createIcons();
+        }
+
+        // Comprovante realista
+        function openReceiptById(id) {
+            const tx = state.transactions.find(t => t.id === id);
+            if (!tx) return;
+            const r = tx.receipt || {
+                txId: generateTxId(),
+                fullDate: getReceiptFullDate(),
+                transferType: tx.type === 'in' ? 'Entrada' : 'Débito',
+                toName: tx.type === 'in' ? state.user : tx.desc,
+                toCpf: maskCPF(state.cpf),
+                toKey: '-',
+                toBank: 'Nu Pagamentos S.A. - Instituição de Pagamento',
+                toAgency: state.agency,
+                toAccount: state.account,
+                fromName: tx.type === 'in' ? tx.desc : state.user,
+                fromCpf: maskCPF(state.cpf),
+                fromBank: 'Nu Pagamentos S.A. - Instituição de Pagamento',
+                fromAgency: state.agency,
+                fromAccount: state.account,
+                note: ''
+            };
+
+            openModal('Comprovante', `
+                <div id="receipt-print-area" class="space-y-5 text-nu-text">
+                    <div class="flex items-center justify-between">
+                        <span class="text-3xl font-extrabold tracking-tighter text-nu-purple">nu</span>
+                        <span class="text-xs font-semibold text-nu-muted">${r.fullDate}</span>
+                    </div>
+                    <div>
+                        <h3 class="text-[22px] font-bold leading-tight">Comprovante de transferência</h3>
+                        <p class="text-xs text-nu-muted mt-1">ID da transação: <span class="font-mono break-all">${r.txId}</span></p>
+                    </div>
+                    <div class="border-t border-b border-gray-200 py-4 space-y-2 text-sm">
+                        <div class="flex justify-between"><span class="text-nu-muted">Valor</span><strong class="text-lg">${formatBRLAlways(tx.amount)}</strong></div>
+                        <div class="flex justify-between"><span class="text-nu-muted">Tipo de transferência</span><strong>${r.transferType}</strong></div>
+                        ${r.note ? `<div class="flex justify-between gap-3"><span class="text-nu-muted">Descrição</span><strong class="text-right">${r.note}</strong></div>` : ''}
+                    </div>
+                    <div class="space-y-1.5 text-sm">
+                        <p class="text-xs font-bold uppercase tracking-wider text-nu-muted">Destino</p>
+                        <div class="flex justify-between gap-3"><span class="text-nu-muted">Nome</span><strong class="text-right">${r.toName}</strong></div>
+                        <div class="flex justify-between gap-3"><span class="text-nu-muted">CPF</span><strong class="text-right">${r.toCpf}</strong></div>
+                        <div class="flex justify-between gap-3"><span class="text-nu-muted">Instituição</span><strong class="text-right">${r.toBank}</strong></div>
+                        <div class="flex justify-between gap-3"><span class="text-nu-muted">Agência</span><strong class="text-right">${r.toAgency}</strong></div>
+                        <div class="flex justify-between gap-3"><span class="text-nu-muted">Conta</span><strong class="text-right">${r.toAccount}</strong></div>
+                    </div>
+                    <div class="border-t border-gray-200 pt-4 space-y-1.5 text-sm">
+                        <p class="text-xs font-bold uppercase tracking-wider text-nu-muted">Origem</p>
+                        <div class="flex justify-between gap-3"><span class="text-nu-muted">Nome</span><strong class="text-right">${r.fromName}</strong></div>
+                        <div class="flex justify-between gap-3"><span class="text-nu-muted">CPF</span><strong class="text-right">${r.fromCpf}</strong></div>
+                        <div class="flex justify-between gap-3"><span class="text-nu-muted">Instituição</span><strong class="text-right">${r.fromBank}</strong></div>
+                        <div class="flex justify-between gap-3"><span class="text-nu-muted">Agência</span><strong class="text-right">${r.fromAgency}</strong></div>
+                        <div class="flex justify-between gap-3"><span class="text-nu-muted">Conta</span><strong class="text-right">${r.fromAccount}</strong></div>
+                    </div>
+                    <div class="flex gap-2.5 pt-3 no-print">
+                        <button onclick="copyReceiptText('${r.txId}', '${r.toName}', '${formatBRLAlways(tx.amount)}')" class="flex-1 bg-nu-surface hover:bg-nu-surfaceHover text-nu-text font-semibold py-3.5 rounded-full text-sm flex items-center justify-center gap-2">
+                            <i data-lucide="copy" class="w-4 h-4"></i> Copiar
+                        </button>
+                        <button onclick="window.print()" class="flex-1 bg-nu-purple hover:bg-nu-purpleDark text-white font-semibold py-3.5 rounded-full text-sm flex items-center justify-center gap-2">
+                            <i data-lucide="printer" class="w-4 h-4"></i> Imprimir / PDF
+                        </button>
+                    </div>
+                </div>
+            `);
+        }
+
+        function copyReceiptText(txId, toName, amount) {
+            const text = `Comprovante Nu - ${amount} para ${toName} | ID: ${txId}`;
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            showToast('Dados do comprovante copiados!');
+        }
+
+        // Extrato
+        function openStatementModal() {
+            const rows = state.transactions.map(tx => `
+                <button onclick="openReceiptById(${tx.id})" class="w-full flex items-center justify-between py-3 border-b border-gray-100 last:border-0 text-left hover:bg-gray-50 rounded-xl px-1">
+                    <div class="min-w-0">
+                        <p class="text-sm font-semibold truncate">${tx.title}</p>
+                        <p class="text-xs text-nu-muted truncate">${tx.desc} • ${tx.date}</p>
+                    </div>
+                    <span class="text-sm font-bold ml-2 shrink-0 ${tx.type === 'in' ? 'text-nu-green' : 'text-nu-text'}">
+                        ${tx.type === 'in' ? '+' : '-'}${formatBRLAlways(tx.amount)}
+                    </span>
+                </button>
+            `).join('');
+
+            openModal('Extrato', `
+                <div class="space-y-4">
+                    <div class="bg-nu-surface rounded-2xl p-4">
+                        <p class="text-xs text-nu-muted">Saldo disponível</p>
+                        <p onclick="openEditBalanceModal()" class="text-2xl font-bold mt-0.5 cursor-pointer">${formatBRLAlways(state.balance)}</p>
+                    </div>
+                    <div class="divide-y divide-gray-100">${rows || '<p class="text-sm text-nu-muted py-4">Sem movimentações.</p>'}</div>
+                </div>
+            `);
+        }
+
+        // Depositar
+        function openDepositModal() {
+            openModal('Depositar', `
+                <div class="space-y-4">
+                    <p class="text-sm text-nu-muted">Quanto você quer depositar na conta?</p>
+                    <input id="dep-val" type="number" step="0.01" value="250.00" class="w-full border border-gray-200 rounded-2xl px-4 py-4 text-2xl font-bold focus:outline-none focus:border-nu-purple">
+                    <button onclick="confirmDeposit()" class="w-full bg-nu-purple text-white font-semibold py-3.5 rounded-full text-sm">Confirmar depósito</button>
+                </div>
+            `);
+        }
+
+        function confirmDeposit() {
+            const v = parseFloat(document.getElementById('dep-val').value);
+            if (!v || v <= 0) return showToast('Valor inválido.');
+            state.balance += v;
+            addTransaction('in', 'Depósito recebido', 'Pix / Boleto', v);
+            saveState();
+            updateUI();
+            closeAllModals();
+            showToast('Depósito adicionado!');
+        }
+
+        // Pagar
+        function openPayBillModal() {
+            openModal('Pagar', `
+                <div class="space-y-4">
+                    <p class="text-sm text-nu-muted">Simule o pagamento de um boleto ou conta.</p>
+                    <input id="bill-desc" type="text" placeholder="Ex: Conta de luz" class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm font-semibold focus:outline-none focus:border-nu-purple">
+                    <input id="bill-val" type="number" step="0.01" placeholder="Valor (R$)" class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm font-semibold focus:outline-none focus:border-nu-purple">
+                    <button onclick="confirmPayBill()" class="w-full bg-nu-purple text-white font-semibold py-3.5 rounded-full text-sm">Pagar agora</button>
+                </div>
+            `);
+        }
+
+        function confirmPayBill() {
+            const desc = document.getElementById('bill-desc').value.trim() || 'Pagamento de boleto';
+            const v = parseFloat(document.getElementById('bill-val').value);
+            if (!v || v <= 0 || v > state.balance) return showToast('Valor inválido ou saldo insuficiente.');
+            state.balance -= v;
+            addTransaction('out', 'Pagamento efetuado', desc, v);
+            saveState();
+            updateUI();
+            closeAllModals();
+            showToast('Pagamento realizado!');
+        }
+
+        // Recarga
+        function openRechargeModal() {
+            openModal('Recarga de celular', `
+                <div class="space-y-4">
+                    <input id="rec-num" type="text" placeholder="(00) 90000-0000" class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm font-semibold focus:outline-none focus:border-nu-purple">
+                    <div class="grid grid-cols-3 gap-2">
+                        ${[15, 20, 30, 40, 50, 100].map(v => `
+                            <button onclick="confirmRecharge(${v})" class="py-3 rounded-xl bg-nu-surface hover:bg-nu-surfaceHover font-bold text-sm">R$ ${v}</button>
+                        `).join('')}
+                    </div>
+                </div>
+            `);
+        }
+
+        function confirmRecharge(v) {
+            if (v > state.balance) return showToast('Saldo insuficiente.');
+            const num = document.getElementById('rec-num').value.trim() || 'Celular pré-pago';
+            state.balance -= v;
+            addTransaction('out', 'Recarga de celular', num, v);
+            saveState();
+            updateUI();
+            closeAllModals();
+            showToast(`Recarga de R$ ${v},00 realizada!`);
+        }
+
+        // Cartão Virtual
+        function openCardModal() {
+            openModal('Meus cartões', `
+                <div class="space-y-4">
+                    <div class="bg-gradient-to-br from-nu-purple to-nu-purpleDark text-white rounded-2xl p-5 shadow-lg space-y-6">
+                        <div class="flex justify-between items-center">
+                            <span class="text-2xl font-extrabold tracking-tighter">nu</span>
+                            <span class="text-xs bg-white/20 px-2.5 py-1 rounded-full font-semibold">Virtual</span>
+                        </div>
+                        <p class="font-mono text-lg tracking-widest">5214 •••• •••• 8921</p>
+                        <div class="flex justify-between text-xs">
+                            <span>${state.user.toUpperCase()}</span>
+                            <span>12/31 • CVV 482</span>
+                        </div>
+                    </div>
+                    <button onclick="showToast('Número do cartão copiado!')" class="w-full bg-nu-surface py-3.5 rounded-full text-sm font-semibold">Copiar número</button>
+                </div>
+            `);
+        }
+
+        // Fatura e Limite
+        function openCreditCardModal() {
+            const avail = Math.max(0, state.creditLimit - state.invoice);
+            openModal('Cartão de crédito', `
+                <div class="space-y-4">
+                    <div class="bg-nu-surface rounded-2xl p-4 space-y-1">
+                        <p class="text-xs text-nu-muted">Fatura atual</p>
+                        <p class="text-2xl font-bold">${formatBRLAlways(state.invoice)}</p>
+                        <p class="text-xs text-nu-muted">Limite disponível: <strong>${formatBRLAlways(avail)}</strong></p>
+                    </div>
+                    <button onclick="payInvoice()" class="w-full bg-nu-purple text-white font-semibold py-3.5 rounded-full text-sm">Pagar fatura</button>
+                </div>
+            `);
+        }
+
+        function payInvoice() {
+            if (state.invoice <= 0) return showToast('Sua fatura já está zerada!');
+            if (state.balance < state.invoice) return showToast('Saldo insuficiente para pagar a fatura.');
+            const val = state.invoice;
+            state.balance -= val;
+            state.invoice = 0;
+            addTransaction('out', 'Pagamento de fatura', 'Cartão de crédito Nu', val);
+            saveState();
+            updateUI();
+            closeAllModals();
+            showToast('Fatura paga com sucesso!');
+        }
+
+        // Caixinhas
+        function openBoxesModal() {
+            const list = state.boxes.map(b => `
+                <div class="bg-nu-surface rounded-2xl p-4 flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-bold">${b.name}</p>
+                        <p class="text-xs text-nu-green font-semibold">100% do CDI</p>
+                    </div>
+                    <p class="text-base font-bold">${formatBRLAlways(b.balance)}</p>
+                </div>
+            `).join('');
+            openModal('Caixinhas', `
+                <div class="space-y-4">
+                    ${list}
+                    <div class="flex gap-2">
+                        <button onclick="depositBox(100)" class="flex-1 bg-nu-purple text-white py-3 rounded-full text-xs font-semibold">Guardar R$ 100</button>
+                        <button onclick="yieldBoxes()" class="flex-1 bg-nu-greenBg text-nu-green py-3 rounded-full text-xs font-semibold">Render +1%</button>
+                    </div>
+                </div>
+            `);
+        }
+
+        function depositBox(v) {
+            if (v > state.balance) return showToast('Saldo insuficiente.');
+            state.balance -= v;
+            state.boxes[0].balance += v;
+            addTransaction('out', 'Guardado na caixinha', state.boxes[0].name, v);
+            saveState();
+            updateUI();
+            openBoxesModal();
+            showToast('R$ 100,00 guardados!');
+        }
+
+        function yieldBoxes() {
+            state.boxes.forEach(b => { b.balance = +(b.balance * 1.01).toFixed(2); });
+            saveState();
+            updateUI();
+            openBoxesModal();
+            showToast('Rendimento simulado de +1% aplicado!');
+        }
+
+        // Empréstimo
+        function openLoanModal() {
+            openModal('Empréstimo', `
+                <div class="space-y-4">
+                    <p class="text-sm text-nu-muted">Você tem até <strong>${formatBRLAlways(state.loanLimit)}</strong> disponíveis.</p>
+                    <input id="loan-val" type="number" step="100" value="1000" class="w-full border border-gray-200 rounded-xl px-4 py-3 text-xl font-bold focus:outline-none focus:border-nu-purple">
+                    <button onclick="confirmLoan()" class="w-full bg-nu-purple text-white font-semibold py-3.5 rounded-full text-sm">Contratar empréstimo</button>
+                </div>
+            `);
+        }
+
+        function confirmLoan() {
+            const v = parseFloat(document.getElementById('loan-val').value);
+            if (!v || v <= 0 || v > state.loanLimit) return showToast('Valor inválido.');
+            state.balance += v;
+            state.loanLimit -= v;
+            addTransaction('in', 'Empréstimo contratado', 'Crédito pessoal Nu', v);
+            saveState();
+            updateUI();
+            closeAllModals();
+            showToast('Empréstimo depositado na conta!');
+        }
+
+        // Suporte a digitação da senha pelo teclado físico no Passo 7
+        document.addEventListener('keydown', (e) => {
+            const modalOpen = document.getElementById('modal-root').classList.contains('sheet-open');
+            const isStep7 = document.getElementById('modal-title').textContent === 'Passo 7 de 7';
+            if (!modalOpen || !isStep7) return;
+            if (/^[0-9]$/.test(e.key)) {
+                pressPinKey(e.key);
+            } else if (e.key === 'Backspace') {
+                pressPinBackspace();
+            }
+        });
+
+        // Initial Boot
+        updateUI();
+    </script>
+</body>
+</html>
